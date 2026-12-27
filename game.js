@@ -131,7 +131,11 @@ function smallStep(dt, moves) {
 }
 
 // SPEED. It climbs quickly at first, then more and more gently towards the top.
-const speedAt = (metres) => TOP_SPEED - (TOP_SPEED - START_SPEED) * Math.exp(-metres / 1100);
+// A tall, narrow phone screen shows less of the street rushing past, so the same
+// speed feels slower there. On phones he runs a little faster.
+const PHONE = typeof screen === "object" && Math.min(screen.width, screen.height) < 600;
+const PACE = PHONE ? 1.2 : 1;
+const speedAt = (metres) => PACE * (TOP_SPEED - (TOP_SPEED - START_SPEED) * Math.exp(-metres / 1100));
 
 // SCORE. One point for each metre and ten for each coin, times the multiplier.
 // The multiplier goes up by one every 300 clean metres, to 5 at most, and

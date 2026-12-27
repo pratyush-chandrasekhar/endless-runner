@@ -134,7 +134,7 @@ function smallStep(dt, moves) {
 // A tall, narrow phone screen shows less of the street rushing past, so the same
 // speed feels slower there. On phones he runs a little faster.
 const PHONE = typeof screen === "object" && Math.min(screen.width, screen.height) < 600;
-const PACE = PHONE ? 1.2 : 1;
+const PACE = PHONE ? 1.4 : 1;
 const speedAt = (metres) => PACE * (TOP_SPEED - (TOP_SPEED - START_SPEED) * Math.exp(-metres / 1100));
 
 // SCORE. One point for each metre and ten for each coin, times the multiplier.

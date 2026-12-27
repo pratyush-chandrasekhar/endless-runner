@@ -1,0 +1,212 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Endless runner</title>
+<meta name="claude:search" content="A 3D endless runner with modern lighting, set on a railway through an Indian bazaar, neon Tokyo, a beach or a night market. Run as a realistic young man down the street past shops, auto-rickshaws and chai stalls. Collect coins while your speed rises, switch between three tracks, dodge trains, jump low barriers and slide under high ones with swipes or arrow keys. A lesson panel shows the game loop and can slow or step the frames. Pick the place on the start screen; daylight, evening, night and rain change as you run. Music and sound effects, a settings screen for graphics quality, volume and vibration, and a score card picture to share. Can be installed on a phone from its own server. Fly with a jetpack, ride a hoverboard, outrun a guard, complete daily missions, and spend coins in a shop on longer abilities, boosts and outfits. Similar in style to lane-runner mobile games.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<!-- Ask for every big file at once, instead of one after another -->
+<link rel="preload" as="fetch" href="models/man.bin" crossorigin="anonymous">
+<link rel="preload" as="fetch" href="lib/sunset.exr" crossorigin="anonymous">
+<link rel="preload" as="image" href="textures/gravel-arm.webp" crossorigin="anonymous">
+<link rel="preload" as="image" href="textures/gravel-diff.webp" crossorigin="anonymous">
+<link rel="preload" as="image" href="textures/gravel-nor.webp" crossorigin="anonymous">
+<link rel="preload" as="image" href="textures/paving-arm.webp" crossorigin="anonymous">
+<link rel="preload" as="image" href="textures/paving-diff.webp" crossorigin="anonymous">
+<link rel="preload" as="image" href="textures/paving-nor.webp" crossorigin="anonymous">
+<link rel="preload" as="image" href="textures/plaster-diff.webp" crossorigin="anonymous">
+<link rel="preload" as="image" href="models/man-brows.webp" crossorigin="anonymous">
+<link rel="preload" as="image" href="models/man-clothes-normal.webp" crossorigin="anonymous">
+<link rel="preload" as="image" href="models/man-clothes.webp" crossorigin="anonymous">
+<link rel="preload" as="image" href="models/man-eyes.webp" crossorigin="anonymous">
+<link rel="preload" as="image" href="models/man-hair.webp" crossorigin="anonymous">
+<link rel="preload" as="image" href="models/man-lashes.webp" crossorigin="anonymous">
+<link rel="preload" as="image" href="models/man-shoes.webp" crossorigin="anonymous">
+<link rel="preload" as="image" href="models/man-skin.webp" crossorigin="anonymous">
+<link rel="manifest" href="manifest.json">
+<link rel="icon" href="icons/icon-192.png">
+<link rel="apple-touch-icon" href="icons/icon-180.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Runner">
+<meta name="theme-color" content="#8e1448">
+<style>
+@font-face{font-family:"Baloo 2";font-weight:600;src:url(lib/baloo2-600.woff2) format("woff2");font-display:swap}
+@font-face{font-family:"Baloo 2";font-weight:800;src:url(lib/baloo2-800.woff2) format("woff2");font-display:swap}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%;margin:0}
+body{background:#f3bd92;color:#fff;font:600 17px/1.3 "Baloo 2",system-ui,sans-serif;overflow:hidden}
+[hidden]{display:none!important}
+p,h2{margin:0}
+#view{position:relative;height:100%;overflow:hidden;touch-action:none;user-select:none;-webkit-user-select:none}
+canvas{position:absolute;inset:0;width:100%;height:100%;display:block}
+button{min-height:48px;padding:4px 18px 0;border:0;border-radius:14px;background:#4a1236;color:#fff;font:800 17px/1 "Baloo 2",system-ui,sans-serif;cursor:pointer}
+button:hover{background:#651b4a}
+button[aria-pressed=true]{background:#ffc21a;color:#3a0d2a}
+button:focus-visible{outline:3px solid #fff;outline-offset:2px}
+.go{background:#ffc21a;color:#3a0d2a;box-shadow:0 5px 0 #b8620a;font-size:26px;min-height:62px;padding-inline:48px}
+.go:hover{background:#ffd252}
+.go:active{transform:translateY(4px);box-shadow:0 1px 0 #b8620a}
+#loading{position:absolute;inset:0;z-index:5;display:grid;place-items:center;padding:24px;text-align:center;background:#c2185b;font-size:22px}
+#loading i{display:block;width:min(260px,70vw);height:12px;margin-top:16px;border-radius:6px;overflow:hidden;background:#7d0f3b}#loading i::after{content:"";display:block;height:100%;background:#ffc21a;transform-origin:left;transform:scaleX(var(--done,.05));transition:transform .3s}
+#menu,#hud,#stopped,#over,.panel{position:absolute;display:none}
+[data-screen=menu] #menu{display:grid}
+#menu{left:0;right:0;bottom:0;justify-items:center;gap:10px;padding:70px 16px 22px;text-align:center}
+#hud{top:14px;left:16px;right:16px;justify-content:space-between;align-items:start;gap:8px}
+body[data-screen=running] #hud,body[data-screen=paused] #hud{display:flex}
+#hud .tally{display:block}
+.points{display:flex;align-items:baseline;gap:10px!important;justify-content:flex-start!important}
+#times{font-size:24px;font-weight:800;color:#ffc21a;-webkit-text-stroke:5px #4a1236;paint-order:stroke fill}
+.tally .points+p{display:flex;align-items:center;gap:7px;font-size:24px;font-weight:800;-webkit-text-stroke:5px #4a1236;paint-order:stroke fill;font-variant-numeric:tabular-nums}
+.coin{width:22px;height:22px;border-radius:50%;background:#ffc21a;border:3px solid #b8620a;margin-bottom:4px}
+#score{font-size:38px;line-height:1.1;font-weight:800;-webkit-text-stroke:7px #4a1236;paint-order:stroke fill;font-variant-numeric:tabular-nums}
+#hud div{display:flex;gap:8px;flex-wrap:wrap;justify-content:end}
+body[data-screen=paused] #stopped{display:grid}body:has(#lesson:not([hidden])) #stopped{display:none!important}
+body[data-screen=crashed] #over{display:grid;animation:show .3s .7s backwards}
+@keyframes show{from{opacity:0;visibility:hidden}}
+#over{top:40%!important}
+#result{font-size:54px;line-height:1;font-weight:800;color:#ffc21a}
+#stopped,#over{left:50%;top:50%;transform:translate(-50%,-50%);gap:14px;padding:26px;border-radius:24px;background:#8e1448;text-align:center;width:min(320px,calc(100% - 32px))}
+#stopped h2,#over h2{font-size:34px;line-height:1}
+#hint{position:absolute;left:0;right:0;top:84px;margin:auto;width:max-content;max-width:min(560px,calc(100% - 32px));padding:9px 18px 6px;border-radius:24px;background:#4a1236;text-align:center;opacity:0;transition:opacity .4s;pointer-events:none}
+body[data-screen=running] #hint{animation:tip 6s forwards}
+.keys{display:none}@media(hover:hover) and (pointer:fine){.touch{display:none}.keys{display:inline}}
+@keyframes tip{0%,85%{opacity:1}100%{opacity:0}}
+#lesson{position:absolute;left:0;right:0;bottom:0;margin:auto;max-width:760px;padding:16px;display:grid;gap:10px;background:#4a1236;border-radius:20px 20px 0 0}
+body[data-screen=menu] #lesson,body[data-screen=shop] #lesson,body[data-screen=goals] #lesson,body[data-screen=settings] #lesson,body[data-screen=crashed] #lesson{display:none}
+ol{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+li{background:#651b4a;border-radius:12px;padding:9px 11px 6px}
+li b{display:block;font-weight:800}
+li span{font-size:15px;color:#ffdca8;font-variant-numeric:tabular-nums}
+.row{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+#lesson button:not([aria-pressed=true]){background:#8e1448}
+.where{display:flex;align-items:center;gap:8px}.where b{min-width:190px;font-size:28px;line-height:1;font-weight:800;-webkit-text-stroke:6px #4a1236;paint-order:stroke fill}.where button{width:52px;height:52px;padding:4px 0 0;font-size:28px;background:#8e1448}
+#sound,#stopped #soundPaused{background:#4a1236;color:#fff}#corner{position:absolute;top:14px;right:16px;display:none;gap:8px}body[data-screen=menu] #corner{display:flex}
+.pair{display:flex;gap:12px;justify-content:center;align-items:center}
+.pair button:not(.go){min-height:56px;flex:1}
+#menu .pair button:not(.go){font-size:20px;padding-inline:28px}
+.purse{display:flex;align-items:center;gap:7px;font-size:24px;font-weight:800;font-variant-numeric:tabular-nums}
+#menu .purse{-webkit-text-stroke:6px #4a1236;paint-order:stroke fill}
+#chance{background:#1450c8;min-height:54px}
+.power{position:relative;width:148px;margin-top:6px;padding:5px 10px 11px;border-radius:10px;background:#4a1236;font-size:15px;line-height:1.1}
+.power::after{content:"";position:absolute;left:8px;bottom:5px;height:4px;border-radius:2px;right:8px;transform-origin:left;transform:scaleX(var(--left,1));background:#ffc21a}
+body[data-screen=shop] #shopPanel,body[data-screen=goals] #goalsPanel,body[data-screen=settings] #settingsPanel{display:flex}
+#board{position:absolute;left:16px;bottom:18px;display:none;background:#1450c8;min-height:52px}body[data-screen=running] #board{display:block}
+#goals{position:relative}#goalsDot{position:absolute;top:-4px;right:-4px;width:18px;height:18px;border-radius:50%;background:#ff4a3d;border:3px solid #fff}
+#toast{position:absolute;z-index:3;top:84px;left:0;right:0;margin:auto;width:max-content;max-width:min(460px,calc(100% - 32px));padding:10px 20px 7px;border-radius:24px;background:#ffc21a;color:#3a0d2a;font-weight:800;text-align:center;pointer-events:none}
+.bar{height:9px;margin:4px 0 2px;border-radius:5px;overflow:hidden;background:#a8567a}.bar::after{content:"";display:block;height:100%;background:#ffc21a;transform-origin:left;transform:scaleX(var(--done))}
+.prize{display:flex;align-items:center;gap:6px;min-width:62px;justify-content:end;font-weight:800;font-size:19px}.prize.done{color:#ffc21a}
+.week{grid-template-columns:repeat(7,minmax(0,1fr));gap:5px;margin-bottom:10px}
+.week li{padding:7px 2px 4px;text-align:center;border-radius:9px}.week b{font-size:13px}.week span{font-size:15px;font-weight:800;color:#fff}
+.week .now{background:#ffc21a;color:#3a0d2a}.week .now span{color:#3a0d2a}.week .got{background:#5d0c30}.week .got span{font-size:13px;color:#ffdca8}
+.buy.wide{width:100%}
+.choices{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}.choices.two{grid-template-columns:repeat(2,minmax(0,1fr))}.choices button{padding-inline:6px}
+.about{margin-top:8px;font-size:15px;color:#ffe3ec}
+.slider{display:grid;grid-template-columns:70px 1fr 38px;align-items:center;gap:12px;min-height:48px}.slider output{text-align:right;font-variant-numeric:tabular-nums}
+.slider input{width:100%;height:32px;margin:0;accent-color:#ffc21a;touch-action:none}
+#shareBox{width:min(340px,calc(100% - 24px));max-height:calc(100% - 16px);padding:16px;border:0;border-radius:24px;background:#8e1448;color:#fff;text-align:center;overflow:auto}#shareBox[open]{display:grid;gap:12px}#shareBox::backdrop{background:#2a0a20b0}
+#shareImage{display:block;justify-self:center;max-width:100%;max-height:56vh;border-radius:12px;-webkit-touch-callout:default;user-select:auto;-webkit-user-select:auto}#shareNote:empty{display:none}
+.panel{flex-direction:column;top:0;right:0;bottom:0;width:min(460px,46vw);background:#8e1448;touch-action:pan-y}
+.panel header{display:flex;align-items:center;gap:14px;padding:16px 20px 12px;background:#4a1236}
+.panel h2{font-size:32px;line-height:1;flex:1}
+.panel header button{background:#ffc21a;color:#3a0d2a}
+.list{overflow-y:auto;overscroll-behavior:contain;padding:4px 20px 24px;touch-action:pan-y}
+.list h3{margin:18px 0 6px;font-size:21px;line-height:1.1;font-weight:800;color:#ffdca8}
+.items{list-style:none;margin:0;padding:0}
+.item{display:flex;align-items:center;gap:12px;padding:11px 12px;margin-bottom:6px}
+.words{flex:1;display:grid;gap:2px}.words b{font-weight:800;font-size:18px;line-height:1.15}.words span{font-size:15px;line-height:1.25;color:#ffe3ec}
+.pips,.swatch{display:flex;gap:4px;margin-top:3px}
+.pips i{width:20px;height:7px;border-radius:4px;background:#a8567a}.pips i.on{background:#ffc21a}
+.swatch i{width:26px;height:16px;border-radius:5px;border:2px solid #ffe3ec}
+.buy{display:flex;align-items:center;justify-content:center;gap:6px;min-width:104px;padding-inline:12px;background:#ffc21a;color:#3a0d2a;font-variant-numeric:tabular-nums}
+.buy:hover{background:#ffd252}.buy:disabled{background:#5d0c30;color:#f0b9cd;cursor:default}
+.buy.worn{background:#fff}.buy .coin{width:18px;height:18px;border-width:2px;background:#fff0b8}.buy:disabled .coin{background:#a8567a;border-color:#7a1f4a}
+@media(max-width:480px){#menu .pair{gap:8px}#menu .go{padding-inline:32px}#menu .pair button:not(.go){font-size:18px;padding-inline:18px}}
+@media(max-aspect-ratio:1/1){.panel{top:42%;left:0;width:auto;border-radius:22px 22px 0 0;overflow:hidden}}
+@media(max-height:560px){#over,#stopped{top:50%!important;width:min(560px,calc(100% - 32px));max-height:calc(100% - 12px);overflow:auto;gap:7px;padding:12px 22px}#over #result{font-size:40px}#over{grid-template-columns:1fr 1fr;grid-auto-flow:dense;align-items:center;column-gap:22px}#over>h2,#over>p{grid-column:1}#over>button,#over>.pair{grid-column:2}#menu{padding-top:40px;gap:6px;padding-bottom:10px}.go{min-height:50px}}
+@media(prefers-reduced-motion:reduce){#hint{transition:none}}
+</style>
+</head>
+<body data-screen="menu">
+<div id="view">
+  <div id="menu">
+    <div class="where" role="group" aria-label="Place"><button id="placeBack" aria-label="Previous place">‹</button><b id="placeName" aria-live="polite"></b><button id="placeNext" aria-label="Next place">›</button></div>
+    <p class="purse"><i class="coin"></i><span id="wallet" aria-label="Coins in your purse">0</span></p>
+    <div class="pair"><button id="run" class="go">Run</button><button id="goals">Goals<i id="goalsDot" title="Daily reward waiting"></i></button><button id="shop">Shop</button></div>
+  </div>
+  <p id="hint"><span class="touch">Swipe left or right to change track, up to jump, down to slide</span><span class="keys">Arrow keys: left and right to change track, up to jump, down to slide</span></p>
+  <div id="corner"><button id="settings">Settings</button><button id="sound" aria-pressed="true">Sound on</button></div>
+  <div id="hud">
+    <div class="tally"><div class="points"><p id="score" aria-label="Score">0</p><p id="times" aria-label="Score multiplier">×1</p></div><p><i class="coin"></i><span id="coins" aria-label="Coins">0</span></p>
+      <p id="power-jump" class="power" hidden>Super jump</p><p id="power-magnet" class="power" hidden>Coin magnet</p><p id="power-shield" class="power" hidden>Shield</p><p id="power-jetpack" class="power" hidden>Jetpack</p><p id="power-board" class="power" hidden>Hoverboard</p></div>
+    <div>
+      <button id="how" aria-expanded="false" aria-controls="lesson">How it works</button>
+      <button id="pause">Pause</button>
+    </div>
+  </div>
+  <button id="board" hidden></button>
+  <div id="stopped">
+    <h2>Paused</h2>
+    <button id="resume" class="go">Resume</button>
+    <div class="pair"><button id="soundPaused" aria-pressed="true">Sound on</button><button id="settingsPaused">Settings</button></div>
+    <button id="leave">Back to start</button>
+  </div>
+  <div id="over">
+    <h2 id="overTitle">Crashed!</h2>
+    <p id="result"></p>
+    <p id="detail"></p>
+    <p id="best"></p>
+    <button id="chance" hidden></button>
+    <button id="again" class="go">Run again</button>
+    <div class="pair"><button id="share">Share score</button><button id="shopAfter">Shop</button></div>
+    <button id="home">Back to start</button>
+  </div>
+  <p id="toast" role="status" hidden></p>
+  <section id="shopPanel" class="panel" aria-label="Shop">
+    <header><h2>Shop</h2><p class="purse"><i class="coin"></i><span id="purse">0</span></p><button id="shopClose">Done</button></header>
+    <div id="shopList" class="list"></div>
+  </section>
+  <section id="goalsPanel" class="panel" aria-label="Goals">
+    <header><h2>Goals</h2><p class="purse"><i class="coin"></i><span id="goalsPurse">0</span></p><button id="goalsClose">Done</button></header>
+    <div id="goalsList" class="list"></div>
+  </section>
+  <section id="settingsPanel" class="panel" aria-label="Settings">
+    <header><h2>Settings</h2><button id="settingsClose">Done</button></header>
+    <div id="settingsList" class="list"></div>
+  </section>
+  <dialog id="shareBox" aria-label="Share your score">
+    <img id="shareImage" alt="">
+    <button id="shareSend" class="go">Send</button>
+    <div class="pair"><button id="shareSave">Save picture</button><button id="shareClose">Close</button></div>
+    <p id="shareNote" role="status"></p>
+  </dialog>
+  <div id="lesson" hidden>
+    <ol>
+      <li><b>Read input</b><span id="outInput">-</span></li>
+      <li><b>Update</b><span id="outUpdate">-</span></li>
+      <li><b>Draw</b><span id="outDraw">-</span></li>
+    </ol>
+    <div class="row" role="group" aria-label="Frames per second">
+      <span>Frames per second</span>
+      <button data-fps="60" aria-pressed="true">60</button>
+      <button data-fps="12" aria-pressed="false">12</button>
+      <button data-fps="3" aria-pressed="false">3</button>
+      <button id="step">Step one frame</button>
+    </div>
+  </div>
+  <p id="loading"><span>Building the street<i></i></span></p>
+</div>
+<script src="lib/engine.min.js"></script>
+<script src="kit.js"></script>
+<script src="characters.js"></script>
+<script src="city.js"></script>
+<script src="weather.js"></script>
+<script src="sound.js"></script>
+<script src="places.js"></script>
+<script src="scene.js"></script>
+<script src="shop.js"></script>
+<script src="goals.js"></script>
+<script src="settings.js"></script>
+<script src="share.js"></script>
+<script src="game.js"></script>
+</body>
+</html>

@@ -1,0 +1,5 @@
+Sky light (lib/*.exr) and surface photos (textures/): Poly Haven, CC0 (public domain).
+Lettering: Baloo 2 by Ek Type, SIL Open Font License.
+3D engine: three.js (MIT), postprocessing (Zlib), n8ao (CC0).
+Runner (body, clothes, shoes, hair and their textures): MakeHuman project, CC0 (public domain), adapted.
+City and game code: made for this project.

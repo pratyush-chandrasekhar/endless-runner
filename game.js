@@ -536,6 +536,7 @@ function goTo(screenName) {
   if (screenName !== "running") bankCoins();
   byId("goalsDot").hidden = !rewardWaiting();
   byId("pause").textContent = screenName === "paused" ? "Resume" : "Pause";
+  if (screenName === "paused") byId("smooth").textContent = `Drawing ${Math.round(1 / smoothTime)} pictures each second`;
 }
 
 // Missions and achievements, one message at a time.
